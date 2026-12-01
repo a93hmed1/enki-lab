@@ -309,7 +309,7 @@ const STYLES={
   paper:{name:'ورقي ملوّن',en:'Paper',light:true,kind:'pencil',font:'Marhey',ink:'#1f2a44',line:'#22304d',sketch:true,metal:'#b9b2a3',plate:'#efe6d2',sand:'#2b3a5c',title:'#1f2a44',pal:['#e63946','#1d70e0','#2a9d4a','#f4a300','#8e44ad','#ff6b9a']},
   chalk:{name:'سبورة طباشير',en:'Chalkboard',light:false,kind:'chalk',font:'Marhey',ink:'#f4f1e8',line:'#f4f1e8',sketch:true,metal:'rgba(240,240,230,.28)',plate:'#2c4c3b',sand:'#f4f1e8',title:'#ffffff',pal:['#ffffff','#ffd166','#ef8fb0','#8fd3ff','#b8f28c']},
   blueprint:{name:'مخطط هندسي',en:'Blueprint',light:false,kind:'bp',font:'Tajawal',ink:'#ffffff',line:'#ffffff',metal:'rgba(255,255,255,.2)',plate:'#0f4a92',sand:'#ffffff',title:'#ffffff',pal:['#ffffff','#9fd8ff','#ffe08a','#ffb3c1']},
-  pastel:{name:'باستيل مائي',en:'Pastel',light:true,kind:'pastel',font:'Marhey',ink:'#4a4660',line:'#6c6a86',metal:'#d6cfe0',plate:'#f3e9f0',sand:'#6c6a86',title:'#4a4660',pal:['#f28ba8','#7cc6e8','#9fd89a','#ffc489','#b9a2e0']},
+  pastel:{name:'باستيل مائي',en:'Pastel',light:true,kind:'pastel',font:'Marhey',ink:'#4a4660',line:'#6c6a86',metal:'#d6cfe0',plate:'#f3e9f0',sand:'#6c6a86',title:'#4a4660',pal:['#e8608a','#3a9fd3','#4fb34a','#f2923a','#8e6bd0']},
   toon:{name:'كرتوني مسطّح',en:'Cartoon',light:true,kind:'toon',font:'Marhey',ink:'#111111',line:'#111111',lwk:1.5,metal:'#a7adb8',plate:'#fff1c1',sand:'#111111',title:'#ffffff',stroke:'#111111',pal:['#ff4d4d','#ffd23f','#3bceac','#5e60ce','#ff8fab']},
   clay:{name:'رقيم طيني',en:'Clay tablet',light:true,kind:'clay',font:'Aref Ruqaa',ink:'#2b160c',line:'#3a1f14',metal:'#8a5a3b',plate:'#c99466',sand:'#3a1f14',title:'#2b160c',pal:['#1f4e9e','#d9b45a','#7a2e1d','#2e7d6b','#f1e3c6']}
 };
@@ -1195,16 +1195,19 @@ const DPend={key:'dpend',name:'البندول المزدوج',desc:'الفوضى
         p.t1+=h/6*(a[0]+2*b[0]+2*c[0]+d[0]);p.t2+=h/6*(a[1]+2*b[1]+2*c[1]+d[1]);p.w1+=h/6*(a[2]+2*b[2]+2*c[2]+d[2]);p.w2+=h/6*(a[3]+2*b[3]+2*c[3]+d[3])}
       const[,,x,y]=this.xy(p),sx=Math.sign(x-540);if(sx!==p.sx){p.sx=sx;if(q%6===0)Snd.pluck(Math.round((1330-y)/60),(x-540)/540,this.P.length>1?.07:.14)}}
   },
-  drawTrail(c){c.lineCap='round';c.lineWidth=this.v==='single'?4:2.5;for(const p of this.P){const[,,x,y]=this.xy(p);
-    c.strokeStyle=this.v==='single'?mix(this.look.pal[0],this.look.pal[1%this.look.pal.length],.5+.5*Math.sin(this.t*.7)):p.col;c.beginPath();c.moveTo(p.px,p.py);c.lineTo(x,y);c.stroke()}},
+  drawTrail(c){const lt=!!VS.light;c.lineCap='round';c.lineWidth=this.v==='single'?(lt?7:4):(lt?4:2.5);for(const p of this.P){const[,,x,y]=this.xy(p);
+    const tc=this.v==='single'?mix(this.look.pal[0],this.look.pal[1%this.look.pal.length],.5+.5*Math.sin(this.t*.7)):p.col;c.strokeStyle=lt?shade(tc,-.3):tc;c.beginPath();c.moveTo(p.px,p.py);c.lineTo(x,y);c.stroke()}},
   draw(c){const L=this.look,one=this.v==='single';
     c.fillStyle=metalGrad(c,500,0,580,0);c.fillRect(500,this.cy-16,80,10);
     for(const p of this.P){const[x1,y1,x2,y2]=this.xy(p);c.lineCap='round';
-      if(one){c.strokeStyle='#c9ccd2';c.lineWidth=9}else{c.strokeStyle=rgba(p.col,.7);c.lineWidth=3}
+      const lt=!!VS.light,ink=VS.line||'#22304d';
+      if(one){c.strokeStyle=lt?ink:'#c9ccd2';c.lineWidth=lt?10:9}else{c.strokeStyle=lt?rgba(shade(p.col,-.35),.9):rgba(p.col,.7);c.lineWidth=lt?4:3}
       c.beginPath();c.moveTo(this.cx,this.cy);c.lineTo(x1,y1);c.lineTo(x2,y2);c.stroke();
       if(isNeon(L))c.globalCompositeOperation='lighter';
-      drawBall(c,{x:x1,y:y1,r:one?20:6,col:p.col},L.ball);drawBall(c,{x:x2,y:y2,r:one?24:8,col:p.col},L.ball);c.globalCompositeOperation='source-over'}
-    drawBall(c,{x:this.cx,y:this.cy,r:9,col:'#c9ccd2'},'metal');
+      const r1=one?(lt?26:20):(lt?8:6),r2=one?(lt?30:24):(lt?10:8);
+      drawBall(c,{x:x1,y:y1,r:r1,col:p.col},L.ball);drawBall(c,{x:x2,y:y2,r:r2,col:p.col},L.ball);c.globalCompositeOperation='source-over';
+      if(lt){c.strokeStyle=rgba(ink,.9);c.lineWidth=one?4.5:2;for(const[x,y,rr]of[[x1,y1,r1],[x2,y2,r2]]){c.beginPath();c.arc(x,y,rr*.97,0,TAU);c.stroke()}}}
+    drawBall(c,{x:this.cx,y:this.cy,r:VS.light?11:9,col:VS.light?(VS.line||'#22304d'):'#c9ccd2'},'metal');
     if(!one)label(c,tr(`فرق البداية: ${fmtN(String(this.dd))} درجة`,`Initial difference: ${this.dd}°`),540,316,36,.75,500);
   }
 };
