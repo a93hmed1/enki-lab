@@ -39,8 +39,11 @@ body{margin:0;color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overf
 button,input,select{font:inherit;color:inherit}
 .app{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.app{grid-template-columns:auto minmax(0,1fr);gap:32px;padding:24px}}
-.stage{position:sticky;top:0;z-index:3;background:linear-gradient(var(--bg) 85%,transparent);display:flex;justify-content:center;padding:10px 0 14px}
-@media(min-width:900px){.stage{top:24px;align-self:start;padding:0;background:none}}
+.stage{position:relative;z-index:3;display:flex;justify-content:center;padding:10px 0 14px}
+@media(min-width:900px){.stage{position:sticky;top:24px;align-self:start;padding:0;background:none}}
+.toPrev{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));inset-inline-start:16px;z-index:20;border:0;border-radius:999px;padding:11px 16px;font:inherit;font-size:15px;font-weight:700;background:var(--gold,#d8b45a);color:#1a1405;box-shadow:0 8px 24px #0008;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toPrev.on{opacity:1;transform:none;pointer-events:auto}
+@media(min-width:900px){.toPrev{display:none}}
 .screen{position:relative;height:min(56vh,860px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #262a36,0 24px 60px #000a}
 @media(min-width:900px){.screen{height:calc(100vh - 48px);max-height:1000px}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -134,7 +137,8 @@ textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid var(--l
 </head>
 <body>
 <div class="app">
-  <section class="stage" aria-label="معاينة الفيديو">
+  <button class="toPrev" id="toPrev" type="button" aria-label="الرجوع إلى المعاينة">⬆ المعاينة</button>
+  <section class="stage" id="stageSec" aria-label="معاينة الفيديو">
     <div class="screen" id="screen">
       <canvas id="cv" width="1080" height="1920"></canvas>
       <button class="tap" id="tap" aria-label="تشغيل">
@@ -1777,6 +1781,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!
 setUI(LS.get('ui','dark'));loadOpts();setQuality();S.seed=newSeed();renderHist();
 const go=()=>{loadScene();requestAnimationFrame(frame)};
 if(document.fonts&&document.fonts.load){Promise.race([Promise.all([document.fonts.load('800 66px Tajawal'),document.fonts.load('500 32px Tajawal'),document.fonts.load('700 40px "Marhey"'),document.fonts.load('700 40px "Aref Ruqaa"')]),new Promise(r=>setTimeout(r,1800))]).then(go,go)}else go();
+(()=>{const st=document.getElementById('stageSec'),b=document.getElementById('toPrev');if(!st||!b||!('IntersectionObserver'in window))return;
+  new IntersectionObserver(e=>b.classList.toggle('on',!e[0].isIntersecting&&e[0].boundingClientRect.top<0),{threshold:.15}).observe(st);
+  b.onclick=()=>st.scrollIntoView({behavior:'smooth',block:'start'})})();
 window.__simlab={lib,buildZip,S,TPL,get scene(){return scene},loadScene,applyCode,render,step:n=>{for(let i=0;i<n;i++)scene.step(STEP)}};
 }
 </script>
