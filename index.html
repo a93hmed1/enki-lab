@@ -88,6 +88,7 @@ small.used{color:#ffb340}
 .tab[aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
 .arfs{display:grid;gap:10px}
 .arwd{margin-top:8px}.arwd>summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+.histl{display:grid;gap:6px;padding:4px 14px 14px}.histi{display:block;width:100%;text-align:start;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:13.5px ui-monospace,Menlo,monospace;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.histi:hover{border-color:var(--gold)}
 .tourbox{background:linear-gradient(180deg,rgba(243,199,74,.12),rgba(243,199,74,.03));border:1px solid rgba(243,199,74,.45);border-radius:16px;padding:12px 14px;margin-top:10px}
 .tourbox .hint{font-size:13.5px;color:var(--mute);line-height:1.6;margin:4px 0 0}
 .arti{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;font:inherit;font-size:16px;direction:ltr}
@@ -295,8 +296,7 @@ textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid var(--l
       </div>
     </details>
 
-    <h2>آخر الفيديوات المسجّلة</h2>
-    <div class="chips" id="hist"></div>
+    <details class="set" id="histBox"><summary>🕘 آخر الفيديوات المسجّلة</summary><div class="histl" id="hist"></div></details>
   </main>
 </div>
 
@@ -2467,10 +2467,10 @@ async function runBatch(){if(rec||batch)return;const n=+$('bCount').value,mix=$(
 
 /* ================= الواجهة ================= */
 const LS={get(k,d){try{const v=localStorage.getItem('simlab.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('simlab.'+k,JSON.stringify(v))}catch(e){}}};
-let hist=LS.get('hist',[]);
+let hist=LS.get('hist',[]).filter(h=>!/^cut-/.test(h));LS.set('hist',hist);
 function addHist(c){hist=hist.filter(h=>h!==c);hist.unshift(c);hist=hist.slice(0,60);LS.set('hist',hist);renderHist();updCodeNote()}
 function renderHist(){const el=$('hist');el.textContent='';if(!hist.length){const p=document.createElement('p');p.className='empty';p.textContent='لم تسجّل أي فيديو بعد. كل فيديو تسجّله يظهر رمزه هنا حتى لا تكرره.';el.append(p);return}
-  for(const h of hist.slice(0,24)){const b=document.createElement('button');b.className='chip code';b.textContent=h;b.onclick=()=>applyCode(h);el.append(b)}}
+  for(const h of hist.filter(x=>TPL[x.split('-')[0]]).slice(0,5)){const b=document.createElement('button');b.className='histi';b.type='button';b.dir='ltr';b.textContent=h;b.title='افتح نفس الفيديو';b.onclick=()=>{applyCode(h);$('stageSec')&&$('stageSec').scrollIntoView({behavior:'smooth',block:'start'})};el.append(b)}}
 function updCodeNote(){const n=$('codeNote');if(hist.includes(code)){n.textContent='سبق أن سجّلت هذا الرمز. اضغط «نسخة جديدة» لفيديو مختلف.';n.className='used'}else{n.textContent=`${TPL[S.tpl].name} · ${TPL[S.tpl].variants[S.cur]} · فيديو جديد لم تسجّله بعد`;n.className=''}}
 function newSeed(){let s;do{s=1+Math.floor(Math.random()*999999)}while(hist.some(h=>h.startsWith(`${S.tpl}-${S.cur}-${s}`)));return s}
 function applyCode(c){const m=/^\s*([a-z0-9]+)-([a-z0-9]+)-(\d+)(?:-([a-z]+))?(?:-([a-z]+)\.([a-z]+))?\s*$/.exec(c.toLowerCase());if(m&&m[1]==='cut'){toast('قسم التقطيع حُذف، فُتح الشكل الدوّار بدلاً منه');S.tpl='spin';S.variant='auto';S.seed=+m[3];loadScene();return}if(!m||!TPL[m[1]]||!TPL[m[1]].variants[m[2]]){toast('الرمز غير صحيح، مثال: spin-escape-48213');return}
