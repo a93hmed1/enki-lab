@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .code label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row input{flex:1 1 160px}
-input[type=text],input:not([type]),select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;font-size:16px;width:100%}
+input[type=text],input:not([type]),input[type=date],input[type=time],select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;font-size:16px;width:100%}
 #code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em}
 small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
 small.used{color:#ffb340}
@@ -123,6 +123,15 @@ small.used{color:#ffb340}
 .recbtn.on{background:#2a2d38;box-shadow:none}
 .recbtn.on .dot{border-radius:3px;background:var(--acc)}
 .hint{color:var(--mute);font-size:13px;margin:8px 2px 0}
+details.evbox{border-color:var(--gold);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 9%,var(--panel)),var(--panel))}
+.evcount{font-size:12.5px;font-weight:700;color:#1a1405;background:var(--gold2);border-radius:99px;padding:2px 9px;margin-inline-start:8px}.evcount:empty{display:none}
+.evin{padding:0 0 14px}.evhint{font-size:13.5px;color:var(--mute);line-height:1.6;margin:2px 0 6px}.evh{font-size:14.5px;margin:16px 0 8px;color:var(--ink)}
+.evl{display:grid;gap:6px}.evrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.evic{font-size:24px;width:34px;text-align:center;flex:none}.evm{flex:1;min-width:0}.evm b{display:block;font-size:14.5px}.evm span{display:block;font-size:12.5px;color:var(--mute)}
+.evrow .btn{min-height:40px;padding:4px 14px;flex:none}.evupd{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+.pktools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}.pktools .btn{font-size:13.5px;padding:6px}
+.pkhead{font-weight:700;font-size:14px;margin:10px 0 6px}.pkhead:empty{display:none}
+.pkit .pkd{font-size:12.5px;color:var(--gold);font-weight:700}.pkit .acts .btn{font-size:13.5px}.pkit .acts .ok{border-color:#2ecc71;color:#2ecc71}.pkit.done{opacity:.62}
 details.set{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:12px;padding:0 14px}
 details.set summary{min-height:50px;display:flex;align-items:center;cursor:pointer;font-weight:700;list-style:none}
 details.set summary::after{content:"";margin-inline-start:auto;width:9px;height:9px;border-inline-start:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .2s}
@@ -240,6 +249,30 @@ textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid var(--l
       <p class="hint" id="recHint">يبدأ الفيديو من أوله ويُسجَّل بالصوت والموسيقى. أبقِ الصفحة مفتوحة حتى ينتهي.</p>
     </div>
 
+    <details class="set evbox" id="evBox">
+      <summary>📅 أحداث العالم وحزمة الشهر <span class="evcount" id="evCount"></span></summary>
+      <div class="evin">
+        <p class="evhint">كل فيديو بالحزمة ياخذ الحدث المصادف ليوم نشره (مباراة، عيد، رأس السنة…)، والأيام الباقية تمتلي بفيديوات متنوعة. العناوين والكليشات بالإنگليزي لجمهور عالمي.</p>
+        <h3 class="evh">١. الأحداث القريبة</h3>
+        <div class="evl" id="evList"></div>
+        <p class="evupd" id="evUpd"></p>
+        <h3 class="evh">٢. سجّل الحزمة</h3>
+        <div class="grid">
+          <label>عدد الأيام<select id="pkDays"><option value="7">أسبوع (٧ فيديوات)</option><option value="14">أسبوعين (١٤)</option><option value="30" selected>شهر (٣٠)</option></select></label>
+          <label>أول يوم نشر<input type="date" id="pkStart"></label>
+          <label>ساعة النشر اليومية<input type="time" id="pkTime" value="18:00"></label>
+          <label>الأيام بدون حدث<select id="pkMix"><option value="mix">متوازن: فيزياء ومعارك</option><option value="sim">فيزياء أكثر</option><option value="battle">معارك أكثر</option></select></label>
+        </div>
+        <button class="btn pri wide" id="bPack" type="button">📦 سجّل الحزمة</button>
+        <button class="btn wide" id="bPackResume" type="button" hidden style="margin-top:8px"></button>
+        <p class="hint" id="pkEst"></p>
+        <h3 class="evh">٣. ارفع وجدول</h3>
+        <p class="evhint">من الموبايل: «مشاركة» ← يوتيوب ← الصق العنوان والكليشة ← جدولة بالتاريخ المكتوب. من اللابتوب: «حفظ الكل» وارفعها من يوتيوب ستوديو ١٥ بالمرة، والعنوان ينكتب وحده من اسم الملف.</p>
+        <div class="row pktools" id="pkTools" hidden><button class="btn" id="bPackAll" type="button">💾 حفظ الكل</button><button class="btn" id="bYtDef" type="button">📋 الوصف الثابت ليوتيوب</button><button class="btn" id="bPackClear" type="button">🗑 مسح</button></div>
+        <p class="pkhead" id="pkHead"></p>
+        <div class="lib" id="pkList"></div>
+      </div>
+    </details>
     <details class="set" id="batchBox">
       <summary>الإنتاج الدفعي</summary>
       <div class="grid">
@@ -1511,7 +1544,8 @@ const FLAGS={
 function flagImg(k){const[c,g]=mkCan();FLAGS[k](g);return c.toDataURL('image/png')}
 const CLUBS={'real madrid':['RMA','#ffffff','#d4af37','#1a2b6d',0],'barcelona':['FCB','#a50044','#004d98','#edbb00',1],'fc barcelona':['FCB','#a50044','#004d98','#edbb00',1],'man city':['MCI','#6cabdd','#ffffff','#1c2c5b',0],'manchester city':['MCI','#6cabdd','#ffffff','#1c2c5b',0],
  'liverpool':['LIV','#c8102e','#c8102e','#f6eb61',0],'psg':['PSG','#004170','#da291c','#ffffff',2],'paris sg':['PSG','#004170','#da291c','#ffffff',2],'juventus':['JUV','#111111','#ffffff','#d4af37',1],'dortmund':['BVB','#fde100','#fde100','#111111',0],
- 'chelsea':['CHE','#034694','#034694','#dba111',0],'man united':['MUN','#da291c','#da291c','#fbe122',0],'manchester united':['MUN','#da291c','#da291c','#fbe122',0],'atletico madrid':['ATM','#cb3524','#ffffff','#272e61',1]};
+ 'chelsea':['CHE','#034694','#034694','#dba111',0],'man united':['MUN','#da291c','#da291c','#fbe122',0],'manchester united':['MUN','#da291c','#da291c','#fbe122',0],'atletico madrid':['ATM','#cb3524','#ffffff','#272e61',1],
+ 'arsenal':['ARS','#ef0107','#ef0107','#ffffff',0],'tottenham':['TOT','#ffffff','#ffffff','#132257',0],'newcastle':['NEW','#111111','#ffffff','#41b6e6',1],'aston villa':['AVL','#670e36','#95bfe5','#fee505',0],'bayern munich':['FCB','#dc052d','#dc052d','#ffffff',0],'bayern':['FCB','#dc052d','#dc052d','#ffffff',0],'inter':['INT','#0068a8','#111111','#d4af37',1],'inter milan':['INT','#0068a8','#111111','#d4af37',1],'ac milan':['MIL','#fb090b','#111111','#ffffff',1],'milan':['MIL','#fb090b','#111111','#ffffff',1],'napoli':['NAP','#12a0d7','#12a0d7','#ffffff',0],'benfica':['SLB','#e20e0e','#e20e0e','#ffffff',0],'al hilal':['HIL','#1e4fa0','#1e4fa0','#ffffff',0],'al nassr':['NSR','#fcd116','#fcd116','#1e3f8f',0],'inter miami':['MIA','#f7b5cd','#f7b5cd','#231f20',0]};
 function badgeImg(spec){const[ab,c1,c2,c3,pat]=spec,[c,g]=mkCan();const sh=()=>{g.beginPath();g.moveTo(44,30);g.lineTo(212,30);g.lineTo(212,130);g.bezierCurveTo(212,190,160,222,128,238);g.bezierCurveTo(96,222,44,190,44,130);g.closePath()};
   sh();g.save();g.clip();g.fillStyle=c1;g.fillRect(0,0,256,256);if(pat===1){g.fillStyle=c2;for(let x=44+21;x<212;x+=42)g.fillRect(x,0,21,256)}else if(pat===2){g.fillStyle=c2;g.fillRect(104,0,48,256);g.fillStyle='#fff';g.fillRect(98,0,6,256);g.fillRect(152,0,6,256)}
   const gl=g.createLinearGradient(0,30,0,238);gl.addColorStop(0,'rgba(255,255,255,.28)');gl.addColorStop(.5,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=gl;g.fillRect(0,0,256,256);
@@ -1520,6 +1554,7 @@ function badgeImg(spec){const[ab,c1,c2,c3,pat]=spec,[c,g]=mkCan();const sh=()=>{
   return c.toDataURL('image/png')}
 const EMO={lion:['🦁','#e0a030'],tiger:['🐯','#ff7a00'],wolf:['🐺','#7d8597'],bear:['🐻','#6b4226'],eagle:['🦅','#8a6d3b'],shark:['🦈','#4a7fa7'],gorilla:['🦍','#555555'],crocodile:['🐊','#3f7d3a'],
   fire:['🔥','#ff5a1f'],water:['💧','#1e90ff'],earth:['🌍','#8b5a2b'],air:['💨','#9fd3e6'],ice:['🧊','#9fd3e6'],lightning:['⚡','#f4b400'],dragon:['🐉','#2a9d4a'],snake:['🐍','#3f7d3a'],cat:['🐱','#f39c12'],dog:['🐶','#a0522d'],
+  pumpkin:['🎃','#ff7a00'],ghost:['👻','#8d99ae'],skeleton:['💀','#b8b8b8'],bat:['🦇','#4b3f72'],santa:['🎅','#d62828'],snowman:['⛄','#5fa8d3'],reindeer:['🦌','#8b5a2b'],elf:['🧝','#2a9d4a'],turkey:['🦃','#8b4513'],pie:['🥧','#d4a373'],love:['❤️','#e63946'],heartbreak:['💔','#6c5b7b'],moon:['🌙','#3d5a80'],sun:['☀️','#f4b400'],rocket:['🚀','#5c677d'],gift:['🎁','#c1121f'],fireworks:['🎆','#7b2cbf'],
   'red':['🔴','#e63946'],'blue':['🔵','#1d70e0'],'green':['🟢','#2a9d4a'],'yellow':['🟡','#f4b400']};
 const FLAG_ALIAS={'brazil':'brazil','brasil':'brazil','argentina':'argentina','france':'france','germany':'germany','spain':'spain','portugal':'portugal','england':'england','italy':'italy','netherlands':'netherlands','holland':'netherlands','morocco':'morocco','japan':'japan','iraq':'iraq','saudi arabia':'saudiarabia','ksa':'saudiarabia','usa':'usa','united states':'usa','mexico':'mexico','croatia':'croatia',
   'البرازيل':'brazil','الأرجنتين':'argentina','فرنسا':'france','ألمانيا':'germany','إسبانيا':'spain','البرتغال':'portugal','إنجلترا':'england','إيطاليا':'italy','هولندا':'netherlands','المغرب':'morocco','اليابان':'japan','العراق':'iraq','السعودية':'saudiarabia','أمريكا':'usa','المكسيك':'mexico','كرواتيا':'croatia'};
@@ -2403,7 +2438,7 @@ async function startRec(onDone){
   const fps=+opts.fps||60,vs=cv.captureStream(fps),tracks=[...vs.getVideoTracks()];
   if(Snd.dest)tracks.push(...Snd.dest.stream.getAudioTracks());
   const ms=new MediaStream(tracks),mime=pickMime();let r;
-  try{r=new MediaRecorder(ms,mime?{mimeType:mime,videoBitsPerSecond:opts.q==='720'?6e6:10e6,audioBitsPerSecond:192000}:undefined)}catch(e){try{r=new MediaRecorder(ms)}catch(e2){toast('تعذّر بدء التسجيل في هذا المتصفح');onDone&&onDone(null);return}}
+  try{r=new MediaRecorder(ms,mime?{mimeType:mime,videoBitsPerSecond:PACKBR||(opts.q==='720'?6e6:10e6),audioBitsPerSecond:192000}:undefined)}catch(e){try{r=new MediaRecorder(ms)}catch(e2){toast('تعذّر بدء التسجيل في هذا المتصفح');onDone&&onDone(null);return}}
   const chunks=[];r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   const info={code,tpl:S.tpl,v:S.cur,title:(opts.title||'').trim()||title,dur:opts.dur,lang:opts.lang};const R0={r,t0:performance.now(),dur:+opts.dur||30,code};
   r.onstop=async()=>{const type=(r.mimeType||mime||'video/webm').split(';')[0];const blob=new Blob(chunks,{type});vs.getTracks().forEach(t=>t.stop());
@@ -2442,7 +2477,7 @@ const SAVEMSG={declined:'ألغيت الحفظ.',rejected_extension:'هذه ال
 async function saveBlob(name,blob,url){const d=await getDL();
   if(d){try{await d.save({filename:name,data:blob});return 'تم الحفظ.'}catch(e){return SAVEMSG[e&&e.code]||'تعذّر الحفظ من هنا. اضغط مطولاً على الفيديو واختر الحفظ أو المشاركة.'}}
   try{const a=document.createElement('a');a.href=url||URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return 'إذا لم يبدأ الحفظ، اضغط مطولاً على الفيديو واختر الحفظ أو المشاركة.'}catch(e){return 'اضغط مطولاً على الفيديو واختر الحفظ.'}}
-function shareFile(it){try{return new File([it.blob],`${it.code}.${it.ext}`,{type:it.blob.type||(it.ext==='mp4'?'video/mp4':'video/webm')})}catch(e){return null}}
+function shareFile(it){try{return new File([it.blob],it.fname||`${it.code}.${it.ext}`,{type:it.blob.type||(it.ext==='mp4'?'video/mp4':'video/webm')})}catch(e){return null}}
 function canShareFiles(it){try{const f=shareFile(it);return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}}
 async function shareItem(it,hintEl){const f=shareFile(it),txt=fullMeta(it),say=m=>{if(hintEl)hintEl.textContent=m;else toast(m)};
   if(!f||!canShareFiles(it)){say('المشاركة غير مدعومة هنا. احفظ الفيديو ثم أرسله، أو افتح الموقع في متصفح الموبايل.');return}
@@ -2450,7 +2485,7 @@ async function shareItem(it,hintEl){const f=shareFile(it),txt=fullMeta(it),say=m
   try{await navigator.share({files:[f],title:it.title,text:txt});it.saved=true;renderLib();say('تمت المشاركة. الكليشة منسوخة أيضاً، الصقها في الوصف إذا لم تظهر.')}
   catch(e){if(e&&e.name==='AbortError')say('الكليشة منسوخة، الصقها في وصف الفيديو.');else{try{await navigator.share({files:[f],title:it.title});say('تمت المشاركة. الكليشة منسوخة، الصقها في الوصف.')}catch(e2){if(!(e2&&e2.name==='AbortError'))say('تعذّرت المشاركة. احفظ الفيديو ثم أرسله.')}}}}
 async function saveThumb(it,hintEl){if(!it.thumb)return;const m=await saveBlob(`${it.code}-cover.png`,it.thumb,it.thumbUrl);if(hintEl)hintEl.textContent=m;else toast(m)}
-async function saveItem(it,hintEl){const m=await saveBlob(`${it.code}.${it.ext}`,it.blob,it.url);if(m==='تم الحفظ.'){it.saved=true;renderLib()}if(hintEl)hintEl.textContent=m;else toast(m)}
+async function saveItem(it,hintEl){const m=await saveBlob(it.fname||`${it.code}.${it.ext}`,it.blob,it.url);if(m==='تم الحفظ.'){it.saved=true;renderLib()}if(hintEl)hintEl.textContent=m;else toast(m)}
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 async function buildZip(files){const enc=new TextEncoder(),parts=[],cent=[];let off=0;
@@ -2479,6 +2514,132 @@ async function runBatch(){if(rec||batch)return;const n=+$('bCount').value,mix=$(
     if(i<n-1&&!batch.cancel)await new Promise(r=>setTimeout(r,600))}
   batch=null;renderUI();toast(made?`اكتمل الإنتاج: ${fmt(made)} فيديو جاهز في قائمة الجلسة`:'توقف الإنتاج الدفعي');
   if(made)$('lib').scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ================= أحداث العالم وحزمة الشهر ================= */
+const pad2=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const dparse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const daddK=(k,n)=>{const d=dparse(k);d.setDate(d.getDate()+n);return dkey(d)};
+const arDate=k=>{try{return dparse(k).toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'})}catch(e){return k}};
+const HIJ={};
+function hijriDays(Y){if(HIJ[Y])return HIJ[Y];const out={};try{const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric'});
+  for(let d=new Date(Y,0,1);d.getFullYear()===Y;d.setDate(d.getDate()+1)){const p=f.formatToParts(d),m=+(p.find(x=>x.type==='month')||{}).value,dd=+(p.find(x=>x.type==='day')||{}).value;if(m===9&&dd===1)out.ramadan=dkey(d);if(m===10&&dd===1)out.fitr=dkey(d);if(m===12&&dd===10)out.adha=dkey(d)}}catch(e){}return HIJ[Y]=out}
+function nthDow(Y,m,dow,n){const d=new Date(Y,m,1);let c=0;while(true){if(d.getDay()===dow&&++c===n)return dkey(d);d.setDate(d.getDate()+1)}}
+const SIMP=['shatter','spin','chain','galton','orbit','pendulum','dpend','chladni','press','fluid'];
+function recurring(Y){const H=hijriDays(Y),E=[],sim=(top,styles,tpls)=>({t:'sim',top,styles:styles||['night'],tpls:tpls||SIMP}),bat=(teams,bt,hp)=>({t:'battle',bt:bt||'lines',teams,hp:hp||25});
+  E.push({id:'newyear-'+Y,date:`${Y}-01-01`,days:3,name:`New Year ${Y}`,ar:`رأس السنة ${Y}`,emoji:'🎆',kind:'holiday',
+    v:[bat([[String(Y-1),'#7f8c8d'],[String(Y),'#f4b400']],'lines',25),sim(`HAPPY NEW YEAR ${Y}`,['night'],['shatter','spin','galton','chain']),sim(`HELLO ${Y}`,['night','blueprint'])],
+    titles:[`Happy New Year ${Y}! 🎆 Satisfying Physics`,`Countdown to ${Y} 🎇 Real Physics`,`${Y-1} vs ${Y}: Only One Survives 🎆`],tags:['#NewYear','#HappyNewYear',`#NewYear${Y}`,'#'+Y]});
+  E.push({id:'valentine-'+Y,date:`${Y}-02-14`,days:2,name:"Valentine's Day",ar:'عيد الحب',emoji:'❤️',kind:'holiday',
+    v:[bat([['Love','#e63946'],['Heartbreak','#6c5b7b']],'king',25),sim("HAPPY VALENTINE'S DAY",['pastel','paper'])],titles:["Love vs Heartbreak ❤️ Who Wins?","Valentine's Day Physics ❤️ So Satisfying"],tags:['#ValentinesDay','#Love','#Valentine']});
+  E.push({id:'piday-'+Y,date:`${Y}-03-14`,days:1,name:'Pi Day',ar:'يوم باي π',emoji:'π',kind:'holiday',v:[sim('HAPPY PI DAY  π = 3.14159',['blueprint','chalk'],['spin','orbit','pendulum','chladni'])],titles:['Happy Pi Day! π Physics You Can Watch Forever','Pi Day Special π Real Physics Simulation'],tags:['#PiDay','#Pi','#Math','#Einstein']});
+  E.push({id:'earthday-'+Y,date:`${Y}-04-22`,days:1,name:'Earth Day',ar:'يوم الأرض',emoji:'🌍',kind:'holiday',v:[sim('HAPPY EARTH DAY',['night','paper'],['orbit','fluid','galton']),bat([['Earth','#2a9d4a'],['Fire','#ff5a1f'],['Water','#1e90ff'],['Air','#9fd3e6']],'rings',25)],titles:['Earth Day 🌍 The Physics of Our Planet','Earth vs Fire vs Water vs Air 🌍 Who Wins?'],tags:['#EarthDay','#Earth','#Planet']});
+  E.push({id:'halloween-'+Y,date:`${Y}-10-31`,days:3,name:'Halloween',ar:'الهالوين',emoji:'🎃',kind:'holiday',
+    v:[bat([['Pumpkin','#ff7a00'],['Ghost','#8d99ae']],'lines',25),bat([['Skeleton','#b8b8b8'],['Bat','#4b3f72'],['Pumpkin','#ff7a00'],['Ghost','#8d99ae']],'eat',25),sim('HAPPY HALLOWEEN',['night'])],
+    titles:['Pumpkin vs Ghost 🎃 Halloween Battle — Who Wins?','Halloween Battle Royale 🎃👻 Last One Standing','Spooky Physics 🎃 Happy Halloween'],tags:['#Halloween','#Spooky','#HappyHalloween']});
+  E.push({id:'thanks-'+Y,date:nthDow(Y,10,4,4),days:1,name:'Thanksgiving',ar:'عيد الشكر',emoji:'🦃',kind:'holiday',v:[bat([['Turkey','#8b4513'],['Pie','#d4a373']],'king',25)],titles:['Turkey vs Pie 🦃 Thanksgiving Battle!'],tags:['#Thanksgiving','#Turkey']});
+  E.push({id:'xmas-'+Y,date:`${Y}-12-25`,days:3,name:'Christmas',ar:'الكريسمس',emoji:'🎄',kind:'holiday',
+    v:[bat([['Santa','#d62828'],['Snowman','#5fa8d3']],'lines',25),sim('MERRY CHRISTMAS',['night','paper'],['galton','shatter','spin','chain']),bat([['Santa','#d62828'],['Reindeer','#8b5a2b'],['Elf','#2a9d4a'],['Snowman','#5fa8d3']],'king',25)],
+    line:'🎄 Merry Christmas from ENKI LAB!',titles:['Santa vs Snowman 🎅⛄ Christmas Battle — Who Wins?','Merry Christmas! 🎄 Satisfying Physics','Christmas Battle Royale 🎄 Who Gets the Crown?'],tags:['#Christmas','#MerryChristmas','#Santa','#Xmas']});
+  if(H.ramadan)E.push({id:'ramadan-'+Y,date:H.ramadan,days:2,name:'Ramadan',ar:'رمضان',emoji:'🌙',kind:'holiday',calm:1,v:[sim('RAMADAN MUBARAK',['night','clay'],['pendulum','chladni','orbit','dpend'])],titles:['Ramadan Mubarak 🌙 Calm Physics to Relax','Ramadan Kareem 🌙 Satisfying Physics'],tags:['#Ramadan','#RamadanMubarak','#RamadanKareem']});
+  if(H.fitr)E.push({id:'fitr-'+Y,date:H.fitr,days:2,name:'Eid al-Fitr',ar:'عيد الفطر',emoji:'✨',kind:'holiday',calm:1,v:[sim('EID MUBARAK',['night','clay','paper'],['galton','spin','chladni','orbit'])],titles:['Eid Mubarak ✨ Satisfying Physics','Happy Eid ✨ Real Physics Simulation'],tags:['#Eid','#EidMubarak','#EidAlFitr']});
+  if(H.adha)E.push({id:'adha-'+Y,date:H.adha,days:2,name:'Eid al-Adha',ar:'عيد الأضحى',emoji:'✨',kind:'holiday',calm:1,v:[sim('EID AL-ADHA MUBARAK',['night','clay'],['galton','spin','chladni','orbit'])],titles:['Eid al-Adha Mubarak ✨ Satisfying Physics'],tags:['#EidAlAdha','#EidMubarak','#Eid']});
+  return E}
+let EVJ={updated:null,events:[]};
+async function loadEvents(){try{const r=await fetch('events.json?'+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.events))EVJ=j}}catch(e){}renderEvents()}
+const EVPRIO={match:3,tournament:3,trend:2,holiday:2};
+function allEvents(fromK,toK){const y0=+fromK.slice(0,4),y1=+toK.slice(0,4)+1,L=[];for(let y=y0;y<=y1;y++)L.push(...recurring(y));L.push(...EVJ.events.filter(e=>e&&e.date&&Array.isArray(e.v)&&e.v.length));
+  return L.filter(e=>{const s=daddK(e.date,-((e.days||1)-1));return e.date>=fromK&&s<=toK}).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(EVPRIO[b.kind]||1)-(EVPRIO[a.kind]||1))}
+function eventFor(k){const L=allEvents(daddK(k,-7),daddK(k,7)).filter(e=>k>=daddK(e.date,-((e.days||1)-1))&&k<=e.date);if(!L.length)return null;L.sort((a,b)=>(EVPRIO[b.kind]||1)-(EVPRIO[a.kind]||1)||(a.date<b.date?-1:1));return L[0]}
+const BT_FILL=['weapons','lines','rings','eat','king','lines','weapons'];
+const FILL_PAIRS=[['Lion','Tiger'],['Shark','Crocodile'],['Eagle','Wolf'],['Fire','Water'],['Ice','Lightning'],['Dragon','Gorilla'],['Real Madrid','Barcelona'],['Man City','Liverpool'],['Arsenal','Chelsea'],['Bayern Munich','Dortmund'],['PSG','Juventus'],['Inter','AC Milan'],['Brazil','Argentina'],['France','England'],['Spain','Portugal'],['Germany','Italy'],['Japan','Morocco'],['USA','Mexico'],['Bear','Wolf'],['Cat','Dog']];
+const TSUF=['Who Wins?','Who Survives?','Pick Your Winner!','Last One Standing!','Place Your Bets!'];
+function mixPick(mix,rng){const p=mix==='sim'?.75:mix==='battle'?.3:.5;return rng()<p?'sim':'battle'}
+function planDay(k,mix,idx,rng,used){const ev=eventFor(k);
+  if(ev){const occ=Math.round((dparse(ev.date)-dparse(k))/864e5),r=ev.v[(occ+idx)%ev.v.length],ttl=(ev.titles&&ev.titles.length)?ev.titles[(occ+idx)%ev.titles.length]:null;
+    return{date:k,ev:{id:ev.id,name:ev.name,ar:ev.ar,emoji:ev.emoji,kind:ev.kind,tags:ev.tags||[],line:ev.line||''},r:JSON.parse(JSON.stringify(r)),title:ttl}}
+  if(mixPick(mix,rng)==='sim'){let t;do{t=SIMP[Math.floor(rng()*SIMP.length)]}while(used.last===t);used.last=t;return{date:k,r:{t:'sim',tpls:[t],styles:['auto']}}}
+  const pr=FILL_PAIRS[Math.floor(rng()*FILL_PAIRS.length)],cols=pr.map(n=>{const e=EMO[tkey(n)],c=CLUBS[tkey(n)];return e?e[1]:c?c[1]:AR_PAL[Math.floor(rng()*AR_PAL.length)]});
+  return{date:k,r:{t:'battle',bt:BT_FILL[Math.floor(rng()*BT_FILL.length)],teams:pr.map((n,i)=>[n,cols[i]]),hp:20}}}
+/* تطبيق وصفة على المشهد بدون حفظ إعدادات المستخدم */
+function applyRecipe(r,seed){const rng=mkRng(seed||newSeed());
+  if(r.t==='battle'){const bt=r.bt||'lines',T=r.teams.slice(0,bt==='weapons'?4:6);ARC.mode='single';ARC.btype=bt;ARC.n=T.length;
+    T.forEach(([name,col],i)=>{applyTeam(ARC.f[i],name,col);ARC.f[i].hp=bt==='lines'?Math.max(20,r.hp||25):clamp(r.hp||15,8,20)});arenaContrast(ARC.f.slice(0,ARC.n));arenaImgs();
+    S.tpl='arena';S.variant='auto';S.style=r.style||'auto';S.seed=seed||newSeed();opts.title='';return}
+  const ok=(r.tpls||SIMP).filter(t=>TPL[t]&&t!=='arena');S.tpl=ok[Math.floor(rng()*ok.length)]||'spin';S.variant='auto';const sty=(r.styles||['auto']).filter(x=>x==='auto'||STYLES[x]);S.style=sty[Math.floor(rng()*sty.length)]||'auto';S.seed=seed||newSeed();opts.title=r.top||''}
+const fileSafe=t=>String(t).replace(/#\S+/g,'').replace(/[\\/:*?"<>|]+/g,' ').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+/g,' ').trim().slice(0,90)||'ENKI LAB';
+function packTitle(P,it){if(P.title)return P.title;if(P.r.t==='battle'){const n=P.r.teams.slice(0,ARC.n).map(x=>x[0]),h=hash(P.seed||1);
+    return(n.length===2?`${n[0]} vs ${n[1]}`:`${n.length}-Way Battle: ${n.join(' vs ')}`)+` ⚔️ ${TSUF[Math.floor(h*TSUF.length)]}`}
+  return it.title}
+function packMeta(it,P){let m=makeMeta(it);const ttl=P.titleF;m=m.replace(/^Title:\n.*$/m,`Title:\n${ttl} #shorts`);
+  if(P.ev){const ln=P.ev.line||`${P.ev.emoji||''} ${P.ev.kind==='match'?`${P.ev.name}: physics decides it before the real match!`:`Happy ${P.ev.name} from ENKI LAB!`}`.trim();m=m.replace('Description:\n',`Description:\n${ln}\n`);
+    const tg=(P.ev.tags||[]).filter(t=>!m.includes(t+' ')&&!m.endsWith(t));if(tg.length)m=m.replace(/(#[^\n]*)$/,`$1 ${tg.join(' ')}`)}
+  return m}
+/* ===== تخزين الحزمة (IndexedDB) ===== */
+const PDB={db:null,async open(){if(this.db)return this.db;return this.db=await new Promise((res,rej)=>{const q=indexedDB.open('enki',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pack',{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('pack',mode),s=t.objectStore('pack');let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  put(x){return this.tx('readwrite',s=>s.put(x))},all(){return this.tx('readonly',s=>s.getAll())},del(id){return this.tx('readwrite',s=>s.delete(id))},clear(){return this.tx('readwrite',s=>s.clear())}};
+let PACK=[];let packRun=null;
+async function loadPack(){try{PACK=(await PDB.all())||[]}catch(e){PACK=PACK||[]}PACK.sort((a,b)=>a.id<b.id?-1:1);PACK.forEach(p=>{if(p.blob&&!p.url)p.url=URL.createObjectURL(p.blob)});renderPack()}
+function packFile(p){return `${fileSafe(p.title)}.${p.ext}`}
+function packEst(){const n=+$('pkDays').value,d=+opts.dur||30;return Math.round(n*d*3.8/8/10)*10}
+async function runPack(resume){if(rec||batch||packRun)return;let st=LS.get('packPlan',null);
+  if(!resume||!st){const n=+$('pkDays').value,start=$('pkStart').value||daddK(dkey(new Date()),1),mix=$('pkMix').value,time=$('pkTime').value||'18:00',rng=mkRng(Date.now()%1e9),used={},plan=[];
+    for(let i=0;i<n;i++)plan.push(Object.assign(planDay(daddK(start,i),mix,i,rng,used),{time}));st={plan,i:0};LS.set('packPlan',st)}
+  const L0=S.langPrev||opts.lang,T0=opts.title,tpl0=S.tpl,var0=S.variant,sty0=S.style,seed0=S.seed,ARC0=JSON.stringify(ARC);
+  S.langPrev=null;LS.set('langPrev',null);$('lang').value='en';opts.lang='en';PACKBR=6e6;
+  packRun={cancel:false};batch={n:st.plan.length,i:st.i,cancel:false,pack:1};renderUI();renderPack();let wl=null;try{wl=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){}
+  let made=0,fails=0;
+  try{while(st.i<st.plan.length&&!packRun.cancel&&!batch.cancel){const P=st.plan[st.i];batch.i=st.i+1;renderPack();
+    let it=null;for(let tr=0;tr<2&&!it&&!batch.cancel;tr++){P.seed=newSeed();applyRecipe(P.r,P.seed);loadScene();opts.lang='en';
+      it=await new Promise(res=>startRec(res));if(it&&(it.blob.size<250000||it.dur<8)){lib.splice(lib.indexOf(it),1);renderLib();it=null;fails++}}
+    lib.splice(lib.indexOf(it)>=0?lib.indexOf(it):lib.length,it?1:0);renderLib();
+    if(!it){if(batch.cancel)break;st.i++;LS.set('packPlan',st);continue}
+    P.titleF=packTitle(P,it).slice(0,95);it.title=P.titleF;it.meta=packMeta(it,P);it.fname=`${fileSafe(P.titleF)}.${it.ext}`;
+    const rec0={id:`${P.date}|${String(st.i).padStart(3,'0')}`,date:P.date,time:P.time,title:P.titleF,meta:it.meta,code:it.code,ext:it.ext,type:it.type,dur:it.dur,ev:P.ev||null,blob:it.blob,done:false};
+    try{await PDB.put(rec0)}catch(e){toast('ذاكرة المتصفح امتلأت: الفيديو باقٍ لهذه الجلسة فقط، احفظه الآن')}
+    rec0.url=it.url;PACK=PACK.filter(p=>p.id!==rec0.id);PACK.push(rec0);PACK.sort((a,b)=>a.id<b.id?-1:1);made++;st.i++;LS.set('packPlan',st);renderPack();
+    if(st.i<st.plan.length)await new Promise(r=>setTimeout(r,600))}}
+  finally{try{wl&&wl.release()}catch(e){}PACKBR=0;const done=st.i>=st.plan.length;if(done)LS.set('packPlan',null);
+    const o=JSON.parse(ARC0);for(const k of Object.keys(ARC))delete ARC[k];Object.assign(ARC,o);arenaAutoFill();
+    $('lang').value=L0||'ar';readOpts();opts.title=T0;S.tpl=tpl0;S.variant=var0;S.style=sty0;S.seed=seed0;batch=null;packRun=null;loadScene();renderPack();
+    toast(done?`الحزمة جاهزة: ${fmt(made)} فيديو في جدول النشر`:`توقفت الحزمة عند ${fmt(st.i)}/${fmt(st.plan.length)}، تكدر تكمّلها بعدين`);$('pkList').scrollIntoView({behavior:'smooth',block:'start'})}}
+let PACKBR=0;
+/* ===== الواجهة ===== */
+function renderEvents(){const el=$('evList');if(!el)return;el.textContent='';const t=dkey(new Date()),L=allEvents(t,daddK(t,30));$('evCount').textContent=L.length?`${fmt(L.length)} قريبة`:'';
+  if(!L.length){const p=document.createElement('p');p.className='empty';p.textContent='ماكو أحداث خلال الشهر الجاي. الحزمة راح تستخدم فيديوات متنوعة.';el.append(p)}
+  for(const e of L.slice(0,8)){const d=document.createElement('div');d.className='evrow';const ic=document.createElement('span');ic.className='evic';ic.textContent=e.emoji||'📅';
+    const m=document.createElement('div');m.className='evm';const b=document.createElement('b');b.textContent=e.ar||e.name;const s=document.createElement('span');s.textContent=arDate(e.date);m.append(b,s);
+    const bt=document.createElement('button');bt.className='btn';bt.type='button';bt.textContent='جرّب';bt.title='اعرضه بالمعاينة';bt.onclick=()=>{if(rec||batch)return;const P=planDay(e.date,'mix',0,mkRng(Date.now()%1e9),{});applyRecipe(P.r,newSeed());loadScene();toast(`${e.emoji||''} ${e.ar||e.name}: هذا شكل فيديو الحدث`);$('stageSec')&&$('stageSec').scrollIntoView({behavior:'smooth',block:'start'})};
+    d.append(ic,m,bt);el.append(d)}
+  const u=$('evUpd');if(u)u.textContent=EVJ.updated?`آخر تحديث للمباريات والترندات: ${arDate(EVJ.updated)}`:'المباريات والترندات تتحدث تلقائياً كل أسبوع.'}
+function renderPack(){const el=$('pkList');if(!el)return;const st=LS.get('packPlan',null),run=!!packRun;
+  const b=$('bPack');b.textContent=run?`⏹ إيقاف (${fmt(batch?batch.i:0)}/${fmt(batch?batch.n:0)})`:'📦 سجّل الحزمة';b.classList.toggle('pri',!run);
+  $('bPackResume').hidden=run||!st||st.i>=st.plan.length;if(st)$('bPackResume').textContent=`▶ كمّل الحزمة السابقة (${fmt(st.i)}/${fmt(st.plan.length)})`;
+  $('pkEst').textContent=`تقريباً ${fmt(packEst())} ميگا · التسجيل ياخذ حوالي ${fmt(Math.ceil(+$('pkDays').value*((+opts.dur||30)+8)/60))} دقيقة. خلّي الصفحة مفتوحة.`;
+  el.textContent='';$('pkTools').hidden=!PACK.length;const dn=PACK.filter(p=>p.done).length;$('pkHead').textContent=PACK.length?`جدول النشر · ${fmt(dn)}/${fmt(PACK.length)} انرفع`:'';
+  for(const p of PACK){const d=document.createElement('div');d.className='item pkit'+(p.done?' done':'');
+    const top=document.createElement('div');top.className='pkd';top.textContent=`${p.ev?p.ev.emoji+' ':''}${arDate(p.date)} · ${p.time}`;const tb=document.createElement('b');tb.dir='auto';tb.textContent=p.title;
+    const a=document.createElement('div');a.className='acts';const mk=(t,f,cls)=>{const x=document.createElement('button');x.className='btn'+(cls?' '+cls:'');x.type='button';x.textContent=t;x.onclick=f;a.append(x)};
+    const itv={blob:p.blob,title:p.title,meta:p.meta,code:p.code,ext:p.ext,url:p.url,fname:packFile(p)};
+    if(canShareFiles(itv))mk('مشاركة',()=>shareItem(itv,null));else mk('حفظ',()=>saveItem(itv,null));
+    mk('العنوان',()=>copyPlain(p.title,'نُسخ العنوان'));mk('الكليشة',()=>copyText(fullMeta(itv)));
+    mk(p.done?'✅ انرفع':'☐ انرفع؟',async()=>{p.done=!p.done;try{const{url,...q}=p;await PDB.put(q)}catch(e){}renderPack()},p.done?'ok':'');
+    d.append(top,tb,a);el.append(d)}}
+async function copyPlain(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('حدّد النص وانسخه يدوياً')}}
+const YT_DEF=()=>`Real physics simulations: every motion is computed, nothing is faked.\nA new satisfying video every day. Subscribe so you don't miss one!\n\n${(getSig()||'').trim()}\n\n#shorts #physics #simulation #satisfying #enkilab`;
+async function savePackAll(){const L=PACK.filter(p=>p.blob);if(!L.length)return;toast(`جارٍ حفظ ${fmt(L.length)} فيديو واحد ورا الثاني…`);
+  for(const p of L){await saveBlob(packFile(p),p.blob,p.url);await new Promise(r=>setTimeout(r,700))}
+  toast('خلص الحفظ. ارفعها من يوتيوب ستوديو (١٥ بالمرة)، والعنوان ياخذه من اسم الملف')}
+async function clearPack(){if(!confirm('تمسح كل فيديوات الحزمة من المتصفح؟ احفظها قبلها إذا تحتاجها.'))return;try{await PDB.clear()}catch(e){}PACK.forEach(p=>p.url&&URL.revokeObjectURL(p.url));PACK=[];LS.set('packPlan',null);renderPack()}
+function initPackUI(){const s=$('pkStart');if(s&&!s.value)s.value=daddK(dkey(new Date()),1);
+  const pr=LS.get('packCfg',{});if(pr.days)$('pkDays').value=pr.days;if(pr.time)$('pkTime').value=pr.time;if(pr.mix)$('pkMix').value=pr.mix;
+  const sv=()=>{LS.set('packCfg',{days:$('pkDays').value,time:$('pkTime').value,mix:$('pkMix').value});renderPack()};['pkDays','pkTime','pkMix','pkStart'].forEach(k=>$(k).onchange=sv);
+  $('bPack').onclick=()=>{if(packRun){packRun.cancel=true;if(batch)batch.cancel=true;stopRec(false);return}if(rec||batch){toast('خلّص التسجيل الحالي أول');return}runPack(false)};
+  $('bPackResume').onclick=()=>{if(!rec&&!batch&&!packRun)runPack(true)};
+  $('bYtDef').onclick=()=>copyPlain(YT_DEF(),'نُسخ الوصف الثابت. الصقه بيوتيوب ستوديو ← الإعدادات ← الرفع الافتراضي');
+  $('bPackAll').onclick=savePackAll;$('bPackClear').onclick=clearPack;
+  renderEvents();loadEvents();loadPack()}
 
 /* ================= الواجهة ================= */
 const LS={get(k,d){try{const v=localStorage.getItem('simlab.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('simlab.'+k,JSON.stringify(v))}catch(e){}}};
@@ -2591,13 +2752,13 @@ $('bNext').onclick=()=>{$('sheet').hidden=true;$('out').pause();S.seed=newSeed()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)$('bClose').click()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!rec)pause()});
 
-setUI(LS.get('ui','dark'));loadOpts();setQuality();S.seed=newSeed();renderHist();
+setUI(LS.get('ui','dark'));loadOpts();setQuality();S.seed=newSeed();renderHist();initPackUI();
 const go=()=>{loadScene();requestAnimationFrame(frame)};
 if(document.fonts&&document.fonts.load){Promise.race([Promise.all([document.fonts.load('800 66px Tajawal'),document.fonts.load('500 32px Tajawal'),document.fonts.load('700 40px "Marhey"'),document.fonts.load('700 40px "Aref Ruqaa"')]),new Promise(r=>setTimeout(r,1800))]).then(go,go)}else go();
 (()=>{const st=document.getElementById('stageSec'),b=document.getElementById('toPrev');if(!st||!b||!('IntersectionObserver'in window))return;
   new IntersectionObserver(e=>b.classList.toggle('on',!e[0].isIntersecting&&e[0].boundingClientRect.top<0),{threshold:.15}).observe(st);
   b.onclick=()=>st.scrollIntoView({behavior:'smooth',block:'start'})})();
-window.__simlab={ARC,TP,lib,tour:{tourBuild,tourPresim,tourFrame,tourThumb,tourMeta,tourMatch},buildZip,S,TPL,get scene(){return scene},loadScene,applyCode,render,step:n=>{for(let i=0;i<n;i++)scene.step(STEP)}};
+window.__simlab={ev:{recurring,allEvents,eventFor,planDay,applyRecipe,runPack,get PACK(){return PACK},hijriDays,packMeta,EVJ:()=>EVJ},ARC,TP,lib,tour:{tourBuild,tourPresim,tourFrame,tourThumb,tourMeta,tourMatch},buildZip,S,TPL,get scene(){return scene},loadScene,applyCode,render,step:n=>{for(let i=0;i<n;i++)scene.step(STEP)}};
 }
 </script>
 </body>

@@ -1,0 +1,27 @@
+{
+  "updated": "2026-12-23",
+  "note": "Weekly auto-updated list of real upcoming events (matches, tournaments, trends). Recurring holidays are built into the site.",
+  "events": [
+    {"id":"pl-new-mci-20261226","date":"2026-12-26","days":1,"kind":"match","name":"Newcastle vs Man City","ar":"نيوكاسل × مانشستر سيتي","emoji":"⚽",
+     "v":[{"t":"battle","bt":"lines","teams":[["Newcastle","#111111"],["Man City","#6cabdd"]],"hp":25}],
+     "titles":["Newcastle vs Man City ⚽ Physics Predicts the Boxing Day Clash!"],"tags":["#BoxingDay","#PremierLeague","#NEWMCI","#ManCity","#Newcastle"]},
+    {"id":"pl-avl-liv-20261230","date":"2026-12-30","days":1,"kind":"match","name":"Aston Villa vs Liverpool","ar":"أستون فيلا × ليفربول","emoji":"⚽",
+     "v":[{"t":"battle","bt":"lines","teams":[["Aston Villa","#670e36"],["Liverpool","#c8102e"]],"hp":25}],
+     "titles":["Aston Villa vs Liverpool ⚽ Who Wins? Physics Decides!"],"tags":["#PremierLeague","#AVLLIV","#Liverpool","#AstonVilla"]},
+    {"id":"pl-mci-tot-20270103","date":"2027-01-03","days":1,"kind":"match","name":"Man City vs Tottenham","ar":"مانشستر سيتي × توتنهام","emoji":"⚽",
+     "v":[{"t":"battle","bt":"weapons","teams":[["Man City","#6cabdd"],["Tottenham","#132257"]],"hp":15}],
+     "titles":["Man City vs Tottenham ⚔️ Physics Battle Before the Big Match!"],"tags":["#PremierLeague","#MCITOT","#ManCity","#Spurs"]},
+    {"id":"pl-mun-new-20270107","date":"2027-01-07","days":1,"kind":"match","name":"Man United vs Newcastle","ar":"مانشستر يونايتد × نيوكاسل","emoji":"⚽",
+     "v":[{"t":"battle","bt":"lines","teams":[["Man United","#da291c"],["Newcastle","#111111"]],"hp":25}],
+     "titles":["Man United vs Newcastle ⚽ Last Line Standing Wins!"],"tags":["#PremierLeague","#MUNNEW","#ManUtd","#Newcastle"]},
+    {"id":"supercopa-sf1-20270202","date":"2027-02-02","days":1,"kind":"match","name":"Barcelona vs Atletico Madrid (Supercopa)","ar":"برشلونة × أتلتيكو مدريد (السوبر الإسباني)","emoji":"🏆",
+     "v":[{"t":"battle","bt":"lines","teams":[["Barcelona","#a50044"],["Atletico Madrid","#cb3524"]],"hp":25}],
+     "titles":["Barcelona vs Atletico Madrid 🏆 Supercopa Semi-Final — Physics Predicts!"],"tags":["#Supercopa","#Barcelona","#Atleti","#FCBATM"]},
+    {"id":"supercopa-sf2-20270203","date":"2027-02-03","days":1,"kind":"match","name":"Real Sociedad vs Real Madrid (Supercopa)","ar":"ريال سوسيداد × ريال مدريد (السوبر الإسباني)","emoji":"🏆",
+     "v":[{"t":"battle","bt":"weapons","teams":[["Real Sociedad","#0067b1"],["Real Madrid","#f2c200"]],"hp":15}],
+     "titles":["Real Sociedad vs Real Madrid ⚔️ Supercopa Semi-Final Battle!"],"tags":["#Supercopa","#RealMadrid","#RealSociedad","#HalaMadrid"]},
+    {"id":"superbowl-lxi-20270214","date":"2027-02-14","days":2,"kind":"tournament","name":"Super Bowl LXI","ar":"السوبر بول","emoji":"🏈",
+     "v":[{"t":"battle","bt":"king","teams":[["AFC","#d50a0a"],["NFC","#013369"]],"hp":20},{"t":"battle","bt":"lines","teams":[["Football","#8b4513"],["Love","#e63946"]],"hp":25}],
+     "titles":["AFC vs NFC 🏈 Super Bowl Physics Battle — Who Takes the Crown?","Super Bowl or Valentine's? 🏈❤️ Physics Decides!"],"tags":["#SuperBowl","#SuperBowlLXI","#NFL"]}
+  ]
+}
