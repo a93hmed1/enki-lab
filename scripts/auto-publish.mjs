@@ -54,6 +54,17 @@ execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw,
   '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
   '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
 
+// small copy under 5 MB (Make.com free plan limit), two-pass so quality stays close to the original
+const small = join(OUT, 'short-small.mp4');
+{
+  const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).toString()) || 30;
+  const vb = Math.floor((4.4 * 8 * 1048576 / dur - 96000) / 1000);
+  const base = ['-y', '-loglevel', 'error', '-i', mp4, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${vb}k`, '-passlogfile', join(OUT, 'ff2pass')];
+  execFileSync('ffmpeg', [...base, '-pass', '1', '-an', '-f', 'null', '/dev/null'], { stdio: 'inherit' });
+  execFileSync('ffmpeg', [...base, '-pass', '2', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', small], { stdio: 'inherit' });
+  console.log(`Small copy: ${(statSync(small).size / 1048576).toFixed(2)} MB`);
+}
+
 // ---------- 3. title, description, tags from the site's own text ----------
 const meta = res.meta;
 const descPart = (meta.split(/Description:\n/)[1] || meta).trim();

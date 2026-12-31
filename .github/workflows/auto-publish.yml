@@ -14,7 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write # to keep the daily video as a release file
 
 concurrency:
   group: auto-publish
@@ -50,6 +50,25 @@ jobs:
           sleep 2
           node scripts/auto-publish.mjs
 
+      - name: Hand the video to Make.com (uploads it to YouTube)
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+        run: |
+          if [ -z "$MAKE_WEBHOOK_URL" ]; then echo "::warning::MAKE_WEBHOOK_URL is not set yet: video not sent."; exit 0; fi
+          tag=daily
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Daily Short" --notes "Latest auto-made ENKI LAB Shorts (kept 7 days)." --latest=false
+          name="short-$(date -u +%Y%m%d-%H%M).mp4"
+          cp out/short-small.mp4 "$name"
+          gh release upload "$tag" "$name" --clobber
+          gh release view "$tag" --json assets --jq '.assets|sort_by(.createdAt)|reverse|.[7:]|.[].name' | while read -r old; do gh release delete-asset "$tag" "$old" -y; done
+          url="https://github.com/${{ github.repository }}/releases/download/$tag/$name"
+          jq --arg url "$url" '{title, description, tags: (.tags|join(",")), date, video_url: $url}' out/info.json > payload.json
+          cat payload.json
+          curl -fsS -X POST -H 'Content-Type: application/json' --data @payload.json "$MAKE_WEBHOOK_URL"
+          echo; echo "Sent to Make: $url"
+
       - name: Keep the video for 7 days
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,6 +76,7 @@ jobs:
           name: short-${{ github.run_number }}
           path: |
             out/short.mp4
+            out/short-small.mp4
             out/info.json
           retention-days: 7
           if-no-files-found: ignore
