@@ -5,7 +5,7 @@
 //      DAYS (default 7), OUT_DIR (default out), MIN_LEAD_MIN (skip slots sooner than this, default 45).
 import { chromium } from 'playwright';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const env = process.env;
@@ -110,7 +110,7 @@ if (plan.length) {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const day = iso => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
   const { resolve } = await import('node:path');
-  const cells = plan.map((p, i) => `<figure><img src="file://${resolve(OUT, p.thumb)}"><figcaption><b>${i + 1}. ${esc(day(p.publishAt))}</b><br>${esc(p.title.replace(/ #shorts$/i, ''))}</figcaption></figure>`).join('');
+  const cells = plan.map((p, i) => `<figure><img src="data:image/jpeg;base64,${readFileSync(resolve(OUT, p.thumb)).toString('base64')}"><figcaption><b>${i + 1}. ${esc(day(p.publishAt))}</b><br>${esc(p.title.replace(/ #shorts$/i, ''))}</figcaption></figure>`).join('');
   const sheet = await browser.newPage({ viewport: { width: 1400, height: 800 } });
   await sheet.setContent(`<html><body style="margin:0;padding:20px;background:#0f1320;color:#e8ecf5;font:600 15px DejaVu Sans,sans-serif">
     <div style="font-size:22px;margin:0 0 14px">ENKI LAB · Shorts ${esc(day(plan[0].publishAt))} → ${esc(day(plan[plan.length - 1].publishAt))} (Baghdad time)</div>
