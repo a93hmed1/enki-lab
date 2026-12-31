@@ -2789,6 +2789,18 @@ async function runPack(resume){if(rec||batch||packRun)return;let st=LS.get('pack
     $('lang').value=L0||'ar';readOpts();opts.title=T0;S.tpl=tpl0;S.variant=var0;S.style=sty0;S.seed=seed0;batch=null;packRun=null;loadScene();renderPack();
     toast(done?`الحزمة جاهزة: ${fmt(made)} فيديو في جدول النشر`:`توقفت الحزمة عند ${fmt(st.i)}/${fmt(st.plan.length)}، تكدر تكمّلها بعدين`);$('pkList').scrollIntoView({behavior:'smooth',block:'start'})}}
 let PACKBR=0;
+/* ===== تشغيل تلقائي: سكربت النشر (scripts/auto-publish.mjs) ينادي هاي الدالة من متصفح مخفي ويرجّع فيديو يوم واحد ===== */
+window.enkiAuto=async function(k,o){o=o||{};if(rec||batch||packRun)throw new Error('busy');k=k||dkey(new Date());
+  const L0=opts.lang;$('lang').value='en';opts.lang='en';if(o.dur)opts.dur=+o.dur;if(o.q)opts.q=String(o.q);if(o.fps)opts.fps=+o.fps;PACKBR=+o.br||6e6;
+  try{const P=planDay(k,o.mix||'mix',0,mkRng(Date.now()%1e9),{});let it=null;
+    for(let tr=0;tr<2&&!it;tr++){P.seed=newSeed();applyRecipe(P.r,P.seed);loadScene();opts.lang='en';
+      it=await new Promise(res=>startRec(res));if(it&&(it.blob.size<250000||it.dur<8)){lib.splice(lib.indexOf(it),1);it=null}}
+    if(!it)throw new Error('record failed');
+    P.titleF=packTitle(P,it).slice(0,95);it.title=P.titleF;it.meta=packMeta(it,P);
+    const u=new Uint8Array(await it.blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    lib.splice(lib.indexOf(it),1);renderLib();
+    return{date:k,title:P.titleF,meta:fullMeta(it),code:it.code,ext:it.ext,type:it.type,dur:it.dur,ev:P.ev||null,b64:btoa(s)}}
+  finally{PACKBR=0;$('lang').value=L0||'ar';opts.lang=L0}};
 /* ===== الواجهة ===== */
 function renderEvents(){const el=$('evList');if(!el)return;el.textContent='';const t=dkey(new Date()),L=allEvents(t,daddK(t,30));$('evCount').textContent=L.length?`${fmt(L.length)} قريبة`:'';
   if(!L.length){const p=document.createElement('p');p.className='empty';p.textContent='ماكو أحداث خلال الشهر الجاي. الحزمة راح تستخدم فيديوات متنوعة.';el.append(p)}
