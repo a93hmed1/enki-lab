@@ -54,6 +54,13 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Shorts of the week" --notes "{}" --latest=false --prerelease
           gh release view "$tag" --json assets --jq '.assets[].name' | while read -r a; do gh release delete-asset "$tag" "$a" -y; done
           cd out
-          gh release upload "$tag" plan.json $(jq -r '.items[]|.file,.thumb' plan.json) --clobber
+          gh release upload "$tag" plan.json contact.jpg $(jq -r '.items[]|.file,.thumb' plan.json) --clobber
           gh release edit "$tag" --notes-file plan.json
           jq -r '.items[]|"\(.publishAt)  \(.title)"' plan.json
+
+      - name: Put the contact sheet on the previews branch (read by the weekly task)
+        run: |
+          mkdir /tmp/pv && cp out/contact.jpg out/plan.json /tmp/pv/ && cd /tmp/pv
+          git init -q -b previews && git add . 
+          git -c user.name=enki-bot -c user.email=enki-bot@users.noreply.github.com commit -qm "Shorts preview $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previews
