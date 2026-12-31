@@ -56,6 +56,7 @@ console.log(`Planned ${todo.length} Shorts from ${START} for ${DAYS} days`);
 
 // ---------- 2. record each slot ----------
 const plan = [];
+const used = [];
 for (const [n, s] of todo.entries()) {
   const id = s.publishAt.slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
   let res = null;
@@ -63,10 +64,11 @@ for (const [n, s] of todo.entries()) {
     try {
       await open();
       res = await page.evaluate(([k, o]) => window.enkiAuto(k, o),
-        [s.preview ? addDays(s.date, 1) : s.date, { evId: s.evId, vi: s.vi, free: !!s.free, dur: 30, q: '1080', fps: 30 }]);
+        [s.preview ? addDays(s.date, 1) : s.date, { evId: s.evId, vi: s.vi, free: !!s.free, avoid: used, dur: 30, q: '1080', fps: 30 }]);
     } catch (e) { console.log(`retry ${id}: ${e.message}`); }
   }
   if (!res) { console.log(`::warning::Could not record ${id}`); continue; }
+  if (!s.evId) { used.push(res.key); if (used.filter(x => x.startsWith('s:')).length >= 9) used.splice(0, used.length); }
   const raw = join(OUT, `${id}.raw.${res.ext}`), mp4 = join(OUT, `${id}.mp4`), jpg = join(OUT, `${id}.jpg`);
   writeFileSync(raw, Buffer.from(res.b64, 'base64'));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw,

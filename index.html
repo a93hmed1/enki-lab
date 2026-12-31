@@ -2753,7 +2753,7 @@ function applyRecipe(r,seed){seed=seed||newSeed();const rng=mkRng(seed);S.deco=r
   const ok=(r.tpls||SIMP).filter(t=>TPL[t]&&t!=='arena');S.tpl=ok[Math.floor(rng()*ok.length)]||'spin';S.variant='auto';const sty=(r.styles||['auto']).map(toW).filter(x=>x==='auto'||STYLES[x]);S.style=sty[Math.floor(rng()*sty.length)]||'auto';S.seed=seed||newSeed();opts.title=r.top||''}
 const fileSafe=t=>String(t).replace(/#\S+/g,'').replace(/[\\/:*?"<>|]+/g,' ').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+/g,' ').trim().slice(0,90)||'ENKI LAB';
 function packTitle(P,it){if(P.title)return P.title;if(P.r.t==='battle'){const n=P.r.teams.slice(0,ARC.n).map(x=>x[0]),h=hash(P.seed||1);
-    returnn.join(' vs ')+` ⚔️ ${TSUF[Math.floor(h*TSUF.length)]}`}
+    return n.join(' vs ')+` ⚔️ ${TSUF[Math.floor(h*TSUF.length)]}`}
   return it.title}
 function packMeta(it,P){let m=makeMeta(it);const ttl=P.titleF;m=m.replace(/^Title:\n.*$/m,`Title:\n${ttl} #shorts`);
   if(P.ev){const ln=P.ev.line||`${P.ev.emoji||''} ${P.ev.kind==='match'?`${P.ev.name}: physics decides it before the real match!`:`Happy ${P.ev.name} from ENKI LAB!`}`.trim();m=m.replace('Description:\n',`Description:\n${ln}\n`);
@@ -2796,15 +2796,16 @@ window.enkiAuto=async function(k,o){o=o||{};if(rec||batch||packRun)throw new Err
   try{let P;const ev=o.evId?allEvents(daddK(k,-7),daddK(k,45)).find(e=>e.id===o.evId):null;
     if(ev){const i=(+o.vi||0),r=ev.v[i%ev.v.length],ttl=(ev.titles&&ev.titles.length)?ev.titles[i%ev.titles.length]:null;
       P={date:k,ev:{id:ev.id,name:ev.name,ar:ev.ar,emoji:ev.emoji,kind:ev.kind,tags:ev.tags||[],line:ev.line||''},r:Object.assign(JSON.parse(JSON.stringify(r)),{deco:DECO[ev.id.split('-')[0]]||''}),title:ttl}}
-    else P=planDay(k,o.mix||'mix',0,mkRng(Date.now()%1e9),{},!!o.free);
+    else{const av=new Set(o.avoid||[]),rng=mkRng(Date.now()%1e9);for(let t=0;t<12;t++){P=planDay(k,o.mix||'mix',0,rng,{},!!o.free);if(!av.has(rkey(P.r)))break}}
     let it=null;
     for(let tr=0;tr<2&&!it;tr++){P.seed=newSeed();applyRecipe(P.r,P.seed);loadScene();opts.lang='en';
       it=await new Promise(res=>startRec(res));if(it&&(it.blob.size<250000||it.dur<8)){lib.splice(lib.indexOf(it),1);it=null}}
     if(!it)throw new Error('record failed');
     P.titleF=packTitle(P,it).slice(0,95);it.title=P.titleF;it.meta=packMeta(it,P);
     lib.splice(lib.indexOf(it),1);renderLib();
-    return{date:k,title:P.titleF,meta:fullMeta(it),code:it.code,ext:it.ext,type:it.type,dur:it.dur,ev:P.ev||null,b64:await b64(it.blob),thumb:it.thumb?await b64(it.thumb):null,thumbType:it.thumb?it.thumb.type:null}}
+    return{date:k,key:rkey(P.r),title:P.titleF,meta:fullMeta(it),code:it.code,ext:it.ext,type:it.type,dur:it.dur,ev:P.ev||null,b64:await b64(it.blob),thumb:it.thumb?await b64(it.thumb):null,thumbType:it.thumb?it.thumb.type:null}}
   finally{PACKBR=0;$('lang').value=L0||'ar';opts.lang=L0}};
+const rkey=r=>r.t==='battle'?'b:'+(r.teams||[]).map(t=>t[0]).join('|'):'s:'+((r.tpls||[])[0]||'');
 /* أحداث يوم معيّن، والأسماء اللي ما إلها شعار */
 window.enkiDay=k=>allEvents(k,k).map(e=>({id:e.id,name:e.name,kind:e.kind,emoji:e.emoji||'',date:e.date,nv:e.v.length}));
 window.enkiNoBadge=(k,n)=>{const L=allEvents(k,daddK(k,n||45)),out=new Set();L.forEach(e=>e.v.forEach(r=>(r.teams||[]).forEach(t=>{if(!teamImg(t[0]))out.add(t[0])})));return[...out]};
