@@ -41,6 +41,12 @@ const raw = join(OUT, `raw.${res.ext}`);
 writeFileSync(raw, Buffer.from(res.b64, 'base64'));
 console.log(`Recorded "${res.title}" (${res.dur}s, ${res.ext}, ${(statSync(raw).size / 1048576).toFixed(1)} MB)`);
 
+try {
+  const fr = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=avg_frame_rate', '-of', 'csv=p=0', raw]).toString().trim();
+  const [n, d] = fr.split('/').map(Number);
+  console.log(`Recorded frame rate: ${d ? (n / d).toFixed(1) : fr} fps`);
+} catch {}
+
 // ---------- 2. convert to a clean MP4 (H.264 + AAC, 1080x1920) ----------
 const mp4 = join(OUT, 'short.mp4');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw,
