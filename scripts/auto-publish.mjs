@@ -1,110 +1,95 @@
-// ENKI LAB auto-publish: records today's Short from the site in a headless browser,
-// converts it to MP4 and uploads it to YouTube.
-// Env: SITE_URL (default http://localhost:8080/), DATE (YYYY-MM-DD, default today in Baghdad),
-//      DRY_RUN=1 (record only, no upload), YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN,
-//      YT_PRIVACY (public | unlisted | private, default public), OUT_DIR (default out).
+// ENKI LAB weekly Shorts: plans the publishing slots for a range of days, records every Short
+// from the site in a headless browser, converts it to MP4 and writes a thumbnail and plan.json.
+// Publishing is done afterwards through vidIQ (see .github/workflows/auto-publish.yml).
+// Env: SITE_URL (default http://localhost:8080/), START (YYYY-MM-DD, default tomorrow in Baghdad),
+//      DAYS (default 7), OUT_DIR (default out), MIN_LEAD_MIN (skip slots sooner than this, default 45).
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const env = process.env;
 const SITE = env.SITE_URL || 'http://localhost:8080/';
 const OUT = env.OUT_DIR || 'out';
-const NO_KEYS = !env.YT_REFRESH_TOKEN;
-const DRY = env.DRY_RUN === '1' || env.DRY_RUN === 'true' || NO_KEYS;
-if (NO_KEYS && !(env.DRY_RUN === '1' || env.DRY_RUN === 'true')) console.log('::warning::YouTube secrets are not set yet: recording only, no upload.');
-const day = env.DATE || new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Baghdad = UTC+3
+const TZ = '+03:00'; // Baghdad
+const bagNow = () => new Date(Date.now() + 3 * 3600e3);
+const addDays = (k, n) => new Date(Date.parse(k + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const START = env.START || addDays(bagNow().toISOString().slice(0, 10), 1);
+const DAYS = +(env.DAYS || 7);
+const LEAD = +(env.MIN_LEAD_MIN || 45) * 60e3;
 mkdirSync(OUT, { recursive: true });
 
-// ---------- 1. record ----------
-console.log(`Recording ENKI LAB Short for ${day} from ${SITE}`);
 const browser = await chromium.launch({
-  args: ['--autoplay-policy=no-user-gesture-required', ...(env.CHROME_ARGS || '').split(' ').filter(Boolean), '--disable-background-timer-throttling',
+  args: ['--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
-let res;
-try {
-  const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
-  page.on('pageerror', e => console.log('page error:', e.message));
-  await page.goto(SITE, { waitUntil: 'load' });
+const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
+page.on('pageerror', e => console.log('page error:', e.message));
+async function open() {
+  await page.goto(SITE + '?t=' + Date.now(), { waitUntil: 'load' });
   await page.waitForFunction(() => typeof window.enkiAuto === 'function', null, { timeout: 30000 });
-  await page.waitForTimeout(1500); // let events.json load
-  res = await page.evaluate(
-    ([k, o]) => window.enkiAuto(k, o),
-    [day, { dur: +(env.DUR || 30), q: env.QUALITY || '1080', fps: +(env.FPS || 30) }],
-  );
-} finally {
-  await browser.close();
-}
-const raw = join(OUT, `raw.${res.ext}`);
-writeFileSync(raw, Buffer.from(res.b64, 'base64'));
-console.log(`Recorded "${res.title}" (${res.dur}s, ${res.ext}, ${(statSync(raw).size / 1048576).toFixed(1)} MB)`);
-
-try {
-  const fr = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=avg_frame_rate', '-of', 'csv=p=0', raw]).toString().trim();
-  const [n, d] = fr.split('/').map(Number);
-  console.log(`Recorded frame rate: ${d ? (n / d).toFixed(1) : fr} fps`);
-} catch {}
-
-// ---------- 2. convert to a clean MP4 (H.264 + AAC, 1080x1920) ----------
-const mp4 = join(OUT, 'short.mp4');
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw,
-  '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,fps=30',
-  '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
-
-// small copy under 5 MB (Make.com free plan limit), two-pass so quality stays close to the original
-const small = join(OUT, 'short-small.mp4');
-{
-  const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).toString()) || 30;
-  const vb = Math.floor((4.4 * 8 * 1048576 / dur - 96000) / 1000);
-  const base = ['-y', '-loglevel', 'error', '-i', mp4, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${vb}k`, '-passlogfile', join(OUT, 'ff2pass')];
-  execFileSync('ffmpeg', [...base, '-pass', '1', '-an', '-f', 'null', '/dev/null'], { stdio: 'inherit' });
-  execFileSync('ffmpeg', [...base, '-pass', '2', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', small], { stdio: 'inherit' });
-  console.log(`Small copy: ${(statSync(small).size / 1048576).toFixed(2)} MB`);
+  await page.waitForTimeout(1500); // events.json
 }
 
-// ---------- 3. title, description, tags from the site's own text ----------
-const meta = res.meta;
-const descPart = (meta.split(/Description:\n/)[1] || meta).trim();
-const hashtags = [...new Set(meta.match(/#[\p{L}\p{N}_]+/gu) || [])];
-let title = res.title.replace(/[<>]/g, '').trim();
-if (!/#shorts/i.test(title) && title.length + 8 <= 100) title += ' #shorts';
-title = title.slice(0, 100);
-const tags = hashtags.map(t => t.slice(1)).filter(t => t.length <= 30).slice(0, 15);
-const info = { date: day, title, description: descPart.slice(0, 4900), tags, event: res.ev, code: res.code };
-writeFileSync(join(OUT, 'info.json'), JSON.stringify(info, null, 2));
-console.log('Title:', title);
+// ---------- 1. plan the slots ----------
+await open();
+const missing = await page.evaluate(([k]) => window.enkiNoBadge(k, 45), [START]);
+if (missing.length) console.log(`::warning::No badge for: ${missing.join(', ')}`);
+const big = e => e.emoji === '🔥' || e.kind === 'tournament';
+const slots = [];
+for (let i = 0; i < DAYS; i++) {
+  const k = addDays(START, i);
+  const E = await page.evaluate(d => window.enkiDay(d), k);
+  const T = (await page.evaluate(d => window.enkiDay(d), addDays(k, 1))).filter(e => big(e) && e.date === addDays(k, 1));
+  const at = (d, h) => `${d}T${h}:00${TZ}`;
+  // 18:00 main slot: the day's top event, else a free battle or simulation
+  slots.push({ date: k, publishAt: at(k, '18:00'), evId: E[0]?.id, vi: 0 });
+  // 12:00 only on busy days (two or more events)
+  if (E.length >= 2) slots.push({ date: k, publishAt: at(k, '12:00'), evId: E[1].id, vi: 0 });
+  // 01:00 night slot: third event of a busy day, else tomorrow's big match preview, else free
+  const night = E[2] ? { evId: E[2].id, vi: 0 } : T[0] ? { evId: T[0].id, vi: 1, preview: true } : { free: true };
+  slots.push({ date: k, publishAt: at(addDays(k, 1), '01:00'), ...night });
+}
+const now = Date.now();
+const todo = slots.filter(s => Date.parse(s.publishAt) - now > LEAD).sort((a, b) => a.publishAt.localeCompare(b.publishAt));
+console.log(`Planned ${todo.length} Shorts from ${START} for ${DAYS} days`);
 
-if (DRY) { console.log('DRY_RUN: skipping upload. Files in', OUT); process.exit(0); }
-
-// ---------- 4. upload to YouTube ----------
-for (const k of ['YT_CLIENT_ID', 'YT_CLIENT_SECRET', 'YT_REFRESH_TOKEN'])
-  if (!env[k]) { console.error(`Missing secret ${k}`); process.exit(1); }
-
-const tok = await fetch('https://oauth2.googleapis.com/token', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: new URLSearchParams({ client_id: env.YT_CLIENT_ID, client_secret: env.YT_CLIENT_SECRET,
-    refresh_token: env.YT_REFRESH_TOKEN, grant_type: 'refresh_token' }),
-}).then(r => r.json());
-if (!tok.access_token) { console.error('Token error:', JSON.stringify(tok)); process.exit(1); }
-
-const body = readFileSync(mp4);
-const init = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${tok.access_token}`, 'Content-Type': 'application/json; charset=UTF-8',
-    'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(body.length) },
-  body: JSON.stringify({
-    snippet: { title, description: info.description, tags, categoryId: '28', defaultLanguage: 'en' },
-    status: { privacyStatus: env.YT_PRIVACY || 'public', selfDeclaredMadeForKids: false },
-  }),
-});
-const loc = init.headers.get('location');
-if (!init.ok || !loc) { console.error('Upload init failed:', init.status, await init.text()); process.exit(1); }
-const up = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body });
-const out = await up.json();
-if (!up.ok) { console.error('Upload failed:', up.status, JSON.stringify(out)); process.exit(1); }
-console.log(`Uploaded: https://youtube.com/shorts/${out.id} (privacy: ${out.status?.privacyStatus})`);
-writeFileSync(join(OUT, 'info.json'), JSON.stringify({ ...info, videoId: out.id }, null, 2));
+// ---------- 2. record each slot ----------
+const plan = [];
+for (const [n, s] of todo.entries()) {
+  const id = s.publishAt.slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+  let res = null;
+  for (let tr = 0; tr < 2 && !res; tr++) {
+    try {
+      await open();
+      res = await page.evaluate(([k, o]) => window.enkiAuto(k, o),
+        [s.preview ? addDays(s.date, 1) : s.date, { evId: s.evId, vi: s.vi, free: !!s.free, dur: 30, q: '1080', fps: 30 }]);
+    } catch (e) { console.log(`retry ${id}: ${e.message}`); }
+  }
+  if (!res) { console.log(`::warning::Could not record ${id}`); continue; }
+  const raw = join(OUT, `${id}.raw.${res.ext}`), mp4 = join(OUT, `${id}.mp4`), jpg = join(OUT, `${id}.jpg`);
+  writeFileSync(raw, Buffer.from(res.b64, 'base64'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw,
+    '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,fps=30',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+  // thumbnail: the frame the site picked while recording, else a frame from the middle
+  if (res.thumb) {
+    const t = join(OUT, `${id}.thumb`); writeFileSync(t, Buffer.from(res.thumb, 'base64'));
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', t, '-vf', 'scale=1080:-2', '-q:v', '3', jpg]);
+  } else {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(1, res.dur * 0.6)), '-i', mp4, '-frames:v', '1', '-q:v', '3', jpg]);
+  }
+  const meta = res.meta;
+  const description = (meta.split(/Description:\n/)[1] || meta).trim().slice(0, 4900);
+  const tags = [...new Set(meta.match(/#[\p{L}\p{N}_]+/gu) || [])].map(t => t.slice(1)).filter(t => t.length <= 30).slice(0, 15);
+  let title = res.title.replace(/[<>]/g, '').trim();
+  if (!/#shorts/i.test(title) && title.length + 8 <= 100) title += ' #shorts';
+  plan.push({ id, publishAt: s.publishAt, title: title.slice(0, 100), description, tags,
+    event: res.ev ? res.ev.name : null, preview: !!s.preview, code: res.code, dur: res.dur,
+    file: `${id}.mp4`, thumb: `${id}.jpg`, mb: +(statSync(mp4).size / 1048576).toFixed(1) });
+  console.log(`[${n + 1}/${todo.length}] ${s.publishAt}  ${title}`);
+}
+await browser.close();
+writeFileSync(join(OUT, 'plan.json'), JSON.stringify({ start: START, days: DAYS, missingBadges: missing, items: plan }, null, 1));
+console.log(`Done: ${plan.length} Shorts`);

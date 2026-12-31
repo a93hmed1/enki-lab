@@ -1,29 +1,29 @@
-name: Auto-publish Short
+name: Make week of Shorts
 
+# Run by Claude's weekly task (or by hand). Records the Shorts for the coming days and
+# keeps them as files of the "week" release; vidIQ then uploads and schedules them on YouTube.
 on:
-  schedule:
-    - cron: '7 15 * * *' # every day 15:07 UTC = 18:07 Baghdad
   workflow_dispatch:
     inputs:
-      date:
-        description: 'Day to make (YYYY-MM-DD), empty = today'
+      start:
+        description: 'First day (YYYY-MM-DD), empty = tomorrow (Baghdad)'
         required: false
-      dry_run:
-        description: 'Record only, do not upload'
-        type: boolean
-        default: false
+      days:
+        description: 'How many days'
+        required: false
+        default: '7'
 
 permissions:
-  contents: write # to keep the daily video as a release file
+  contents: write # to keep the videos as release files
 
 concurrency:
   group: auto-publish
   cancel-in-progress: false
 
 jobs:
-  publish:
+  week:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -37,46 +37,23 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y -qq ffmpeg >/dev/null
 
-      - name: Record and publish
+      - name: Record the Shorts
         env:
-          DATE: ${{ inputs.date }}
-          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'public' }}
+          START: ${{ inputs.start }}
+          DAYS: ${{ inputs.days }}
         run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 2
           node scripts/auto-publish.mjs
 
-      - name: Hand the video to Make.com (uploads it to YouTube)
-        if: ${{ !inputs.dry_run }}
+      - name: Publish the files as the "week" release
         env:
           GH_TOKEN: ${{ github.token }}
-          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: |
-          if [ -z "$MAKE_WEBHOOK_URL" ]; then echo "::warning::MAKE_WEBHOOK_URL is not set yet: video not sent."; exit 0; fi
-          tag=daily
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Daily Short" --notes "Latest auto-made ENKI LAB Shorts (kept 7 days)." --latest=false
-          name="short-$(date -u +%Y%m%d-%H%M).mp4"
-          cp out/short-small.mp4 "$name"
-          gh release upload "$tag" "$name" --clobber
-          gh release view "$tag" --json assets --jq '.assets|sort_by(.createdAt)|reverse|.[7:]|.[].name' | while read -r old; do gh release delete-asset "$tag" "$old" -y; done
-          url="https://github.com/${{ github.repository }}/releases/download/$tag/$name"
-          jq --arg url "$url" '{title, description, tags: (.tags|join(",")), date, video_url: $url}' out/info.json > payload.json
-          cat payload.json
-          curl -fsS -X POST -H 'Content-Type: application/json' --data @payload.json "$MAKE_WEBHOOK_URL"
-          echo; echo "Sent to Make: $url"
-
-      - name: Keep the video for 7 days
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: short-${{ github.run_number }}
-          path: |
-            out/short.mp4
-            out/short-small.mp4
-            out/info.json
-          retention-days: 7
-          if-no-files-found: ignore
+          tag=week
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Shorts of the week" --notes "{}" --latest=false --prerelease
+          gh release view "$tag" --json assets --jq '.assets[].name' | while read -r a; do gh release delete-asset "$tag" "$a" -y; done
+          cd out
+          gh release upload "$tag" plan.json $(jq -r '.items[]|.file,.thumb' plan.json) --clobber
+          gh release edit "$tag" --notes-file plan.json
+          jq -r '.items[]|"\(.publishAt)  \(.title)"' plan.json
